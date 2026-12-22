@@ -49,7 +49,6 @@ jobs:
 
       - name: Patch Loom version and javadoc
         run: |
-          # собираем все файлы, где может быть объявлен Loom
           FILES=$( { find . -maxdepth 2 -name "build.gradle"; find . -maxdepth 2 -name "settings.gradle"; } | sort -u )
           if [ -z "$FILES" ]; then
             echo "ОШИБКА: build.gradle/settings.gradle не найдены"
@@ -57,16 +56,12 @@ jobs:
           fi
           echo "Файлы для правки: $FILES"
           for F in $FILES; do
-            # форма 1: id 'fabric-loom' version 'X' (plugins-DSL)
             sed -i -E "s#(id[[:space:]]+['\"]fabric-loom['\"][[:space:]]+version[[:space:]]+['\"])[^'\"]+(['\"])#\11.13.3\2#g" "$F"
-            # форма 2: net.fabricmc:fabric-loom:X (classpath)
             sed -i -E "s#(net\.fabricmc:fabric-loom:)[0-9][0-9a-zA-Z.\-]*#\11.13.3#g" "$F"
-            # если loom.version задан свойством
             sed -i 's/^loom_version=.*/loom_version=1.13.3/' "$F"
             echo "=== После правки: $F ==="
             grep -n "fabric-loom\|loom_version" "$F" || true
           done
-          # выключаем javadoc-обработку модов
           BUILD=$(echo "$FILES" | grep build.gradle | head -1)
           if ! grep -q "enableModProvidedJavadoc" "$BUILD"; then
             cat >> "$BUILD" <<'EOF'
@@ -82,6 +77,381 @@ jobs:
           EOF
           fi
           tail -15 "$BUILD"
+
+      - name: Patch core module classes
+        run: |
+          BASE=src/main/java/com/wisp/visuals/module
+          mkdir -p "$BASE/settings"
+
+          if [ ! -f "$BASE/Category.java" ]; then
+          cat > "$BASE/Category.java" <<'EOF'
+          package com.wisp.visuals.module;
+
+          public enum Category {
+              HUD, Hud,
+              RENDER, Render,
+              UTILITY, Utility,
+              MOVEMENT, Movement,
+              COMBAT, Combat,
+              MISC, Misc,
+              WORLD, World,
+              PLAYER, Player
+          }
+          EOF
+          echo "Создан Category.java"
+          fi
+
+          if [ ! -f "$BASE/settings/Setting.java" ]; then
+          cat > "$BASE/settings/Setting.java" <<'EOF'
+          package com.wisp.visuals.module.settings;
+
+          public abstract class Setting {
+              private final String name;
+
+              public Setting(String name) {
+                  this.name = name;
+              }
+
+              public String getName() {
+                  return name;
+              }
+          }
+          EOF
+          echo "Создан Setting.java"
+          fi
+
+          if [ ! -f "$BASE/settings/NumberSetting.java" ]; then
+          cat > "$BASE/settings/NumberSetting.java" <<'EOF'
+          package com.wisp.visuals.module.settings;
+
+          public class NumberSetting extends Setting {
+              private final double min;
+              private final double max;
+              private final double step;
+              private double value;
+
+              public NumberSetting(String name, double min, double max, double defaultValue, double step) {
+                  super(name);
+                  this.min = min;
+                  this.max = max;
+                  this.step = step;
+                  this.value = defaultValue;
+              }
+
+              public double getValue() {
+                  return value;
+              }
+
+              public double get() {
+                  return value;
+              }
+
+              public void setValue(double v) {
+                  if (v < min) v = min;
+                  if (v > max) v = max;
+                  value = v;
+              }
+
+              public void set(double v) {
+                  setValue(v);
+              }
+
+              public double getMin() {
+                  return min;
+              }
+
+              public double getMax() {
+                  return max;
+              }
+
+              public double getStep() {
+                  return step;
+              }
+          }
+          EOF
+          echo "Создан NumberSetting.java"
+          fi
+
+          if [ ! -f "$BASE/settings/BooleanSetting.java" ]; then
+          cat > "$BASE/settings/BooleanSetting.java" <<'EOF'
+          package com.wisp.visuals.module.settings;
+
+          public class BooleanSetting extends Setting {
+              private boolean value;
+
+              public BooleanSetting(String name, boolean defaultValue) {
+                  super(name);
+                  this.value = defaultValue;
+              }
+
+              public boolean getValue() {
+                  return value;
+              }
+
+              public boolean get() {
+                  return value;
+              }
+
+              public void setValue(boolean v) {
+                  value = v;
+              }
+
+              public void toggle() {
+                  value = !value;
+              }
+          }
+          EOF
+          echo "Создан BooleanSetting.java"
+          fi
+
+          if [ ! -f "$BASE/settings/ModeSetting.java" ]; then
+          cat > "$BASE/settings/ModeSetting.java" <<'EOF'
+          package com.wisp.visuals.module.settings;
+
+          public class ModeSetting extends Setting {
+              private final String[] modes;
+              private int index;
+
+              public ModeSetting(String name, String defaultMode, String... modes) {
+                  super(name);
+                  this.modes = modes;
+                  this.index = 0;
+                  for (int i = 0; i < modes.length; i++) {
+                      if (modes[i].equals(defaultMode)) {
+                          index = i;
+                          break;
+                      }
+                  }
+              }
+
+              public String getValue() {
+                  return modes[index];
+              }
+
+              public String get() {
+                  return modes[index];
+              }
+
+              public void cycle() {
+                  index = (index + 1) % modes.length;
+              }
+
+              public void setMode(String m) {
+                  for (int i = 0; i < modes.length; i++) {
+                      if (modes[i].equals(m)) {
+                          index = i;
+                          return;
+                      }
+                  }
+              }
+
+              public String[] getModes() {
+                  return modes;
+              }
+          }
+          EOF
+          echo "Создан ModeSetting.java"
+          fi
+
+          if [ ! -f "$BASE/settings/KeybindSetting.java" ]; then
+          cat > "$BASE/settings/KeybindSetting.java" <<'EOF'
+          package com.wisp.visuals.module.settings;
+
+          public class KeybindSetting extends Setting {
+              private int key;
+
+              public KeybindSetting(String name, int defaultKey) {
+                  super(name);
+                  this.key = defaultKey;
+              }
+
+              public int getValue() {
+                  return key;
+              }
+
+              public int get() {
+                  return key;
+              }
+
+              public void setKey(int k) {
+                  key = k;
+              }
+
+              public void setValue(int k) {
+                  key = k;
+              }
+          }
+          EOF
+          echo "Создан KeybindSetting.java"
+          fi
+
+          if [ ! -f "$BASE/Module.java" ]; then
+          cat > "$BASE/Module.java" <<'EOF'
+          package com.wisp.visuals.module;
+
+          import com.wisp.visuals.module.settings.Setting;
+          import net.minecraft.client.MinecraftClient;
+
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public abstract class Module {
+              private final String name;
+              private final Category category;
+              private final String description;
+              private final List<Setting> settings = new ArrayList<>();
+              private boolean enabled;
+              private int key;
+
+              protected final MinecraftClient mc = MinecraftClient.getInstance();
+
+              public Module(String name, Category category) {
+                  this(name, category, "");
+              }
+
+              public Module(String name, Category category, String description) {
+                  this.name = name;
+                  this.category = category;
+                  this.description = description;
+              }
+
+              public String getName() {
+                  return name;
+              }
+
+              public Category getCategory() {
+                  return category;
+              }
+
+              public String getDescription() {
+                  return description;
+              }
+
+              public List<Setting> getSettings() {
+                  return settings;
+              }
+
+              protected void addSettings(Setting... newSettings) {
+                  for (Setting s : newSettings) {
+                      settings.add(s);
+                  }
+              }
+
+              public boolean isEnabled() {
+                  return enabled;
+              }
+
+              public boolean isToggled() {
+                  return enabled;
+              }
+
+              public void setEnabled(boolean enabled) {
+                  if (this.enabled != enabled) {
+                      this.enabled = enabled;
+                      if (enabled) {
+                          onEnable();
+                      } else {
+                          onDisable();
+                      }
+                  }
+              }
+
+              public void toggle() {
+                  setEnabled(!enabled);
+              }
+
+              public int getKey() {
+                  return key;
+              }
+
+              public void setKey(int key) {
+                  this.key = key;
+              }
+
+              public void onEnable() {
+              }
+
+              public void onDisable() {
+              }
+
+              public void onTick() {
+              }
+
+              public void onRender() {
+              }
+
+              public void onKey(int keyCode) {
+              }
+          }
+          EOF
+          echo "Создан Module.java"
+          fi
+
+          if [ ! -f "$BASE/ModuleManager.java" ]; then
+          cat > "$BASE/ModuleManager.java" <<'EOF'
+          package com.wisp.visuals.module;
+
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public class ModuleManager {
+              private static final List<Module> modules = new ArrayList<>();
+
+              public static void register(Module m) {
+                  modules.add(m);
+              }
+
+              public static void add(Module m) {
+                  modules.add(m);
+              }
+
+              public static void registerAll(Module... mods) {
+                  for (Module m : mods) {
+                      modules.add(m);
+                  }
+              }
+
+              public static List<Module> getModules() {
+                  return modules;
+              }
+
+              public static Module getModuleByName(String name) {
+                  for (Module m : modules) {
+                      if (m.getName().equalsIgnoreCase(name)) {
+                          return m;
+                      }
+                  }
+                  return null;
+              }
+
+              public static <T extends Module> T getModule(Class<T> clazz) {
+                  for (Module m : modules) {
+                      if (clazz.isInstance(m)) {
+                          return clazz.cast(m);
+                      }
+                  }
+                  return null;
+              }
+
+              public static boolean isModuleEnabled(Class<? extends Module> clazz) {
+                  Module m = getModule(clazz);
+                  return m != null && m.isEnabled();
+              }
+
+              public static void onTick() {
+                  for (Module m : modules) {
+                      if (m.isEnabled()) {
+                          m.onTick();
+                      }
+                  }
+              }
+          }
+          EOF
+          echo "Создан ModuleManager.java"
+          fi
+
+          echo "--- Каркас модульной системы готов ---"
+          ls -la "$BASE" "$BASE/settings"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
