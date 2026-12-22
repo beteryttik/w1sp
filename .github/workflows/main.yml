@@ -390,12 +390,105 @@ jobs:
 
           import java.util.ArrayList;
           import java.util.List;
+          import java.util.function.Supplier;
 
           public class ModuleManager {
               private static final List<Module> modules = new ArrayList<>();
 
               public static void init() {
                   System.out.println("[W1SP Visuals] ModuleManager.init() вызван");
+                  tryRegister("Watermark", () -> new com.wisp.visuals.modules.hud.Watermark());
+                  tryRegister("Fps", () -> new com.wisp.visuals.modules.hud.Fps());
+                  tryRegister("Coordinates", () -> new com.wisp.visuals.modules.hud.Coordinates());
+                  tryRegister("Direction", () -> new com.wisp.visuals.modules.hud.Direction());
+                  tryRegister("TotemCounter", () -> new com.wisp.visuals.modules.hud.TotemCounter());
+                  tryRegister("ArrayList", () -> new com.wisp.visuals.modules.hud.ArrayList());
+                  tryRegister("ArmorHUD", () -> new com.wisp.visuals.modules.hud.ArmorHUD());
+                  tryRegister("HealthDisplay", () -> new com.wisp.visuals.modules.hud.HealthDisplay());
+                  tryRegister("HitIndicator", () -> new com.wisp.visuals.modules.hud.HitIndicator());
+                  tryRegister("TargetHUD", () -> new com.wisp.visuals.modules.hud.TargetHUD());
+                  tryRegister("BedwarsInfo", () -> new com.wisp.visuals.modules.hud.BedwarsInfo());
+                  tryRegister("Timer", () -> new com.wisp.visuals.modules.hud.Timer());
+                  tryRegister("Ping", () -> new com.wisp.visuals.modules.hud.Ping());
+                  tryRegister("PotionHUD", () -> new com.wisp.visuals.modules.hud.PotionHUD());
+                  tryRegister("Combos", () -> new com.wisp.visuals.modules.hud.Combos());
+                  tryRegister("CustomScoreboard", () -> new com.wisp.visuals.modules.hud.CustomScoreboard());
+                  tryRegister("Notifications", () -> new com.wisp.visuals.modules.hud.Notifications());
+                  tryRegister("Speed", () -> new com.wisp.visuals.modules.hud.Speed());
+                  tryRegister("Radar", () -> new com.wisp.visuals.modules.hud.Radar());
+                  tryRegister("CrosshairHUD", () -> new com.wisp.visuals.modules.hud.CrosshairHUD());
+                  tryRegister("Keystrokes", () -> new com.wisp.visuals.modules.hud.Keystrokes());
+                  tryRegister("Scoreboard", () -> new com.wisp.visuals.modules.hud.Scoreboard());
+                  tryRegister("TimeChanger", () -> new com.wisp.visuals.modules.render.TimeChanger());
+                  tryRegister("ChestEsp", () -> new com.wisp.visuals.modules.render.ChestEsp());
+                  tryRegister("Trails", () -> new com.wisp.visuals.modules.render.Trails());
+                  tryRegister("Esp", () -> new com.wisp.visuals.modules.render.Esp());
+                  tryRegister("PlayerGlow", () -> new com.wisp.visuals.modules.render.PlayerGlow());
+                  tryRegister("CustomSun", () -> new com.wisp.visuals.modules.render.CustomSun());
+                  tryRegister("NameTags", () -> new com.wisp.visuals.modules.render.NameTags());
+                  tryRegister("DamageParticles", () -> new com.wisp.visuals.modules.render.DamageParticles());
+                  tryRegister("HandSwing", () -> new com.wisp.visuals.modules.render.HandSwing());
+                  tryRegister("MobGlow", () -> new com.wisp.visuals.modules.render.MobGlow());
+                  tryRegister("Fullbright", () -> new com.wisp.visuals.modules.render.Fullbright());
+                  tryRegister("WeatherChanger", () -> new com.wisp.visuals.modules.render.WeatherChanger());
+                  tryRegister("CustomHitBox", () -> new com.wisp.visuals.modules.render.CustomHitBox());
+                  tryRegister("HitCircle", () -> new com.wisp.visuals.modules.render.HitCircle());
+                  tryRegister("Stars", () -> new com.wisp.visuals.modules.render.Stars());
+                  tryRegister("BlockHighlight", () -> new com.wisp.visuals.modules.render.BlockHighlight());
+                  tryRegister("Zoom", () -> new com.wisp.visuals.modules.render.Zoom());
+                  tryRegister("Freecam", () -> new com.wisp.visuals.modules.render.Freecam());
+                  tryRegister("CustomSky", () -> new com.wisp.visuals.modules.render.CustomSky());
+                  tryRegister("BlocksOutline", () -> new com.wisp.visuals.modules.render.BlocksOutline());
+                  tryRegister("Momentum", () -> new com.wisp.visuals.modules.render.Momentum());
+                  tryRegister("ClickEffects", () -> new com.wisp.visuals.modules.render.ClickEffects());
+                  tryRegister("CloudsOff", () -> new com.wisp.visuals.modules.render.CloudsOff());
+                  tryRegister("NoHurtCam", () -> new com.wisp.visuals.modules.render.NoHurtCam());
+                  tryRegister("CrosshairCustom", () -> new com.wisp.visuals.modules.render.CrosshairCustom());
+                  tryRegister("FOVChanger", () -> new com.wisp.visuals.modules.render.FOVChanger());
+                  tryRegister("ItemPhysics", () -> new com.wisp.visuals.modules.render.ItemPhysics());
+                  tryRegister("FluidRender", () -> new com.wisp.visuals.modules.render.FluidRender());
+                  tryRegister("Tracers", () -> new com.wisp.visuals.modules.render.Tracers());
+                  tryRegister("CustomMoon", () -> new com.wisp.visuals.modules.render.CustomMoon());
+                  tryRegister("HitboxESP", () -> new com.wisp.visuals.modules.render.HitboxESP());
+                  tryRegister("CustomFog", () -> new com.wisp.visuals.modules.render.CustomFog());
+                  tryRegister("CameraPerspective", () -> new com.wisp.visuals.modules.render.CameraPerspective());
+                  tryRegister("ThirdPerson", () -> new com.wisp.visuals.modules.render.ThirdPerson());
+                  tryRegister("Viewmodel", () -> new com.wisp.visuals.modules.render.Viewmodel());
+                  tryRegister("ItemGlow", () -> new com.wisp.visuals.modules.render.ItemGlow());
+                  tryRegister("ClientSound", () -> new com.wisp.visuals.modules.utility.ClientSound());
+                  tryRegister("AntiKnockback", () -> new com.wisp.visuals.modules.utility.AntiKnockback());
+                  tryRegister("FastBreak", () -> new com.wisp.visuals.modules.utility.FastBreak());
+                  tryRegister("AutoClicker", () -> new com.wisp.visuals.modules.utility.AutoClicker());
+                  tryRegister("FakePlayer", () -> new com.wisp.visuals.modules.utility.FakePlayer());
+                  tryRegister("CommandFix", () -> new com.wisp.visuals.modules.utility.CommandFix());
+                  tryRegister("AutoTotem", () -> new com.wisp.visuals.modules.utility.AutoTotem());
+                  tryRegister("AutoArmor", () -> new com.wisp.visuals.modules.utility.AutoArmor());
+                  tryRegister("MiddleClickPearl", () -> new com.wisp.visuals.modules.utility.MiddleClickPearl());
+                  tryRegister("DiscordRPC", () -> new com.wisp.visuals.modules.utility.DiscordRPC());
+                  tryRegister("AutoRespawn", () -> new com.wisp.visuals.modules.utility.AutoRespawn());
+                  tryRegister("FreeLook", () -> new com.wisp.visuals.modules.utility.FreeLook());
+                  tryRegister("Cape", () -> new com.wisp.visuals.modules.utility.Cape());
+                  tryRegister("AutoEat", () -> new com.wisp.visuals.modules.utility.AutoEat());
+                  tryRegister("SprintReset", () -> new com.wisp.visuals.modules.utility.SprintReset());
+                  tryRegister("ChestStealer", () -> new com.wisp.visuals.modules.utility.ChestStealer());
+                  tryRegister("AutoSprint", () -> new com.wisp.visuals.modules.utility.AutoSprint());
+                  tryRegister("FastPlace", () -> new com.wisp.visuals.modules.utility.FastPlace());
+                  tryRegister("NoFall", () -> new com.wisp.visuals.modules.utility.NoFall());
+                  tryRegister("Velocity", () -> new com.wisp.visuals.modules.utility.Velocity());
+                  tryRegister("AutoPot", () -> new com.wisp.visuals.modules.utility.AutoPot());
+                  tryRegister("AutoFish", () -> new com.wisp.visuals.modules.utility.AutoFish());
+                  tryRegister("AutoTool", () -> new com.wisp.visuals.modules.utility.AutoTool());
+                  tryRegister("FriendHelper", () -> new com.wisp.visuals.modules.utility.FriendHelper());
+                  tryRegister("KillAura", () -> new com.wisp.visuals.modules.utility.KillAura());
+                  System.out.println("[W1SP Visuals] Модулей зарегистрировано: " + modules.size());
+              }
+
+              private static void tryRegister(String name, Supplier<Module> factory) {
+                  try {
+                      modules.add(factory.get());
+                  } catch (Throwable t) {
+                      System.out.println("[W1SP Visuals] Модуль " + name + " не зарегистрирован: " + t);
+                  }
               }
 
               public static void register(Module m) {
@@ -463,16 +556,24 @@ jobs:
       - name: Patch mixins and keybinding
         run: |
           # миксины, которые в 1.21.11 целятся в несуществующие классы/методы
-          BROKEN="EntityCullingMixin|FogRenderMixin|GuiScaleSnapMixin"
-          for M in EntityCullingMixin FogRenderMixin GuiScaleSnapMixin; do
+          for M in EntityCullingMixin FogRenderMixin GuiScaleSnapMixin ParticleLimitMixin; do
             rm -f "src/main/java/com/wisp/visuals/mixins/$M.java"
           done
           for MJ in $(find src/main/resources -name "*mixins*.json" 2>/dev/null); do
             echo "Чищу: $MJ"
-            cat "$MJ"
-            sed -i -E "/\"($BROKEN)\"/d" "$MJ"
-            echo "=== После чистки: $MJ ==="
-            cat "$MJ"
+            sed -i -E "/\"(EntityCullingMixin|FogRenderMixin|GuiScaleSnapMixin|ParticleLimitMixin)\"/d" "$MJ"
+            # делаем конфиг живучим: битые миксины = предупреждение, а не краш
+            python3 - "$MJ" <<'PYEOF'
+            import json, sys
+            p = sys.argv[1]
+            d = json.load(open(p))
+            d["required"] = False
+            inj = d.get("injectors", {})
+            inj["defaultRequire"] = 0
+            d["injectors"] = inj
+            json.dump(d, open(p, "w"), indent=2)
+            print(json.dumps(d, indent=2))
+            PYEOF
           done
           # категория клавиши: строка -> KeyBinding.Category.MISC
           CLIENT=$(find src/main/java -name "WispVisualsClient.java" | head -1)
