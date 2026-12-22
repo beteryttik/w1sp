@@ -46,7 +46,7 @@ jobs:
           echo "--- Содержимое после правки ---"
           cat "$PROPS"
 
-      - name: Patch build.gradle (disable mod javadoc)
+      - name: Patch build.gradle (Loom 1.13.3 + disable mod javadoc)
         run: |
           BUILD=$(find . -maxdepth 2 -name build.gradle | head -1)
           if [ -z "$BUILD" ]; then
@@ -54,10 +54,14 @@ jobs:
             exit 1
           fi
           echo "Правлю: $BUILD"
+          # 1) поднимаем Loom до 1.13.3 (Fabric API 0.141.6 собран на нём)
+          sed -i -E "s#(net\.fabricmc:fabric-loom:)[0-9][0-9a-zA-Z.\-]*#\11.13.3#g" "$BUILD"
+          grep -n "fabric-loom" "$BUILD"
+          # 2) выключаем javadoc-обработку модов (баг Loom с fabric-content-registries-v0)
           if ! grep -q "enableModProvidedJavadoc" "$BUILD"; then
             cat >> "$BUILD" <<'EOF'
 
-          // W1SP fix: отключаем javadoc-обработку модов (баг Loom 1.11)
+          // W1SP fix: отключаем javadoc-обработку модов
           try {
               loom {
                   enableModProvidedJavadoc = false
