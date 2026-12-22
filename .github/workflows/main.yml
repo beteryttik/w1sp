@@ -559,9 +559,21 @@ jobs:
             rm -f "src/main/java/com/wisp/visuals/mixins/$M.java"
           done
           cat > /tmp/fix_mixins.py <<'PYEOF'
-          import json, sys
+          import json, sys, re
           p = sys.argv[1]
-          d = json.load(open(p))
+          text = open(p).read()
+          # убираем висячие запятые перед ] и } — их оставил sed после удаления миксинов
+          text = re.sub(r",\s*([}\]])", r"\1", text)
+          d = json.loads(text)
+          # вычищаем удалённые миксины из всех списков конфига
+          def clean(v):
+              if isinstance(v, list):
+                  return [clean(x) for x in v if not (isinstance(x, str) and x in (
+                      "EntityCullingMixin", "FogRenderMixin", "GuiScaleSnapMixin", "ParticleLimitMixin"))]
+              if isinstance(v, dict):
+                  return {k: clean(x) for k, x in v.items()}
+              return v
+          d = clean(d)
           d["required"] = False
           inj = d.get("injectors", {})
           inj["defaultRequire"] = 0
@@ -571,7 +583,6 @@ jobs:
           PYEOF
           for MJ in $(find src/main/resources -name "*mixins*.json" 2>/dev/null); do
             echo "Чищу: $MJ"
-            sed -i -E "/\"(EntityCullingMixin|FogRenderMixin|GuiScaleSnapMixin|ParticleLimitMixin)\"/d" "$MJ"
             python3 /tmp/fix_mixins.py "$MJ"
             echo "--- Содержимое: $MJ ---"
             cat "$MJ"
