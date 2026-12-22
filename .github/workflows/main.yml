@@ -14,11 +14,18 @@ jobs:
 
       - name: Unzip project
         run: |
-          unzip -o wispvisuals-1.0.0-src.zip -d extracted
-          shopt -s globstar
-          # если внутри зипки есть вложенная папка проекта — переносим содержимое в корень
-          if [ -d "extracted/wispvisuals-1.0.0-src" ]; then
-            cp -a extracted/wispvisuals-1.0.0-src/. .
+          shopt -s nullglob
+          zips=( *.zip )
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "ОШИБКА: в репозитории нет ни одного zip-файла"
+            ls -la
+            exit 1
+          fi
+          echo "Найден архив: ${zips[0]}"
+          unzip -o "${zips[0]}" -d extracted
+          inner=( extracted/*/ )
+          if [ ${#inner[@]} -eq 1 ] && { [ -f "${inner[0]}build.gradle" ] || [ -f "${inner[0]}gradlew" ]; }; then
+            cp -a "${inner[0]}". .
           fi
           ls -la
 
@@ -46,4 +53,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: wispvisuals-1.0.0
-          path: build/libs/*.jar
+        path: build/libs/*.jar
