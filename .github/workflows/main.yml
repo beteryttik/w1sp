@@ -88,14 +88,7 @@ jobs:
           package com.wisp.visuals.module;
 
           public enum Category {
-              HUD, Hud,
-              RENDER, Render,
-              UTILITY, Utility,
-              MOVEMENT, Movement,
-              COMBAT, Combat,
-              MISC, Misc,
-              WORLD, World,
-              PLAYER, Player
+              HUD, RENDER, UTILITY, MOVEMENT, COMBAT, MISC, WORLD, PLAYER
           }
           EOF
           echo "Создан Category.java"
@@ -297,41 +290,45 @@ jobs:
 
           public abstract class Module {
               private final String name;
-              private final Category category;
               private final String description;
-              private final List<Setting> settings = new ArrayList<>();
+              private final Category category;
+              protected final List<Setting> settings = new ArrayList<>();
               private boolean enabled;
-              private int key;
+              private String bind = "";
 
               protected final MinecraftClient mc = MinecraftClient.getInstance();
 
-              public Module(String name, Category category) {
-                  this(name, category, "");
+              public Module(String name, String description, Category category) {
+                  this.name = name;
+                  this.description = description;
+                  this.category = category;
               }
 
-              public Module(String name, Category category, String description) {
-                  this.name = name;
-                  this.category = category;
-                  this.description = description;
+              public Module(String name, Category category) {
+                  this(name, "", category);
               }
 
               public String getName() {
                   return name;
               }
 
-              public Category getCategory() {
-                  return category;
-              }
-
               public String getDescription() {
                   return description;
+              }
+
+              public Category getCategory() {
+                  return category;
               }
 
               public List<Setting> getSettings() {
                   return settings;
               }
 
-              protected void addSettings(Setting... newSettings) {
+              public void addSetting(Setting s) {
+                  settings.add(s);
+              }
+
+              public void addSettings(Setting... newSettings) {
                   for (Setting s : newSettings) {
                       settings.add(s);
                   }
@@ -360,12 +357,12 @@ jobs:
                   setEnabled(!enabled);
               }
 
-              public int getKey() {
-                  return key;
+              public String getBind() {
+                  return bind;
               }
 
-              public void setKey(int key) {
-                  this.key = key;
+              public void setBind(String bind) {
+                  this.bind = bind == null ? "" : bind;
               }
 
               public void onEnable() {
@@ -397,6 +394,10 @@ jobs:
           public class ModuleManager {
               private static final List<Module> modules = new ArrayList<>();
 
+              public static void init() {
+                  System.out.println("[W1SP Visuals] ModuleManager.init() вызван");
+              }
+
               public static void register(Module m) {
                   modules.add(m);
               }
@@ -411,17 +412,29 @@ jobs:
                   }
               }
 
+              public static List<Module> getAll() {
+                  return modules;
+              }
+
               public static List<Module> getModules() {
                   return modules;
               }
 
-              public static Module getModuleByName(String name) {
+              public static int count() {
+                  return modules.size();
+              }
+
+              public static Module byName(String name) {
                   for (Module m : modules) {
                       if (m.getName().equalsIgnoreCase(name)) {
                           return m;
                       }
                   }
                   return null;
+              }
+
+              public static Module getModuleByName(String name) {
+                  return byName(name);
               }
 
               public static <T extends Module> T getModule(Class<T> clazz) {
@@ -431,11 +444,6 @@ jobs:
                       }
                   }
                   return null;
-              }
-
-              public static boolean isModuleEnabled(Class<? extends Module> clazz) {
-                  Module m = getModule(clazz);
-                  return m != null && m.isEnabled();
               }
 
               public static void onTick() {
@@ -451,7 +459,22 @@ jobs:
           fi
 
           echo "--- Каркас модульной системы готов ---"
-          ls -la "$BASE" "$BASE/settings"
+
+      - name: Patch mixins and keybinding
+        run: |
+          # 1) удаляем миксины с несуществующими в 1.21.11 классами
+          rm -f src/main/java/com/wisp/visuals/mixins/EntityCullingMixin.java
+          rm -f src/main/java/com/wisp/visuals/mixins/FogRenderMixin.java
+          for MJ in $(find src/main/resources -name "*mixins*.json" 2>/dev/null); do
+            echo "Чищу: $MJ"
+            sed -i -E '/"(EntityCullingMixin|FogRenderMixin)"/d' "$MJ"
+          done
+          # 2) категория клавиши: строка -> KeyBinding.Category (MISC_CATEGORY)
+          CLIENT=$(find src/main/java -name "WispVisualsClient.java" | head -1)
+          if [ -n "$CLIENT" ]; then
+            sed -i 's/"W1SP Visuals"));/net.minecraft.client.option.KeyBinding.MISC_CATEGORY);/' "$CLIENT"
+            grep -n "MISC_CATEGORY\|W1SP Visuals" "$CLIENT" || true
+          fi
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
